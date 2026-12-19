@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>latefuse_ros</name>
+  <version>0.1.0</version>
+  <description>Position filter for late, wrong and missing readings, a node that makes readings late, wrong or missing, and a bag converter.</description>
+  <maintainer email="anandbobba@users.noreply.github.com">Anand Bobba</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rosbag2_py</exec_depend>
+  <exec_depend>rosbag2_storage_default_plugins</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
+  <test_depend>launch_testing_ament_cmake</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

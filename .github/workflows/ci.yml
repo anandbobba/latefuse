@@ -1,0 +1,48 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: Linux }
+          - { os: ubuntu-latest, name: "Linux, memory checks", flags: "-DLATEFUSE_SANITIZE=ON -DCMAKE_CXX_COMPILER=clang++" }
+          - { os: windows-latest, name: Windows }
+          - { os: macos-latest, name: macOS }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release ${{ matrix.flags }}
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+  ros2:
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [humble, jazzy]
+    name: ROS 2 ${{ matrix.distro }}
+    runs-on: ubuntu-latest
+    container: ros:${{ matrix.distro }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          apt-get update
+          rosdep update --rosdistro ${{ matrix.distro }}
+          rosdep install --from-paths ros2 --ignore-src -y --rosdistro ${{ matrix.distro }}
+      - run: |
+          source /opt/ros/${{ matrix.distro }}/setup.bash
+          colcon build --base-paths ros2 --event-handlers console_direct+
+      - run: |
+          source install/setup.bash
+          colcon test --base-paths ros2 --event-handlers console_direct+
+          colcon test-result --verbose

@@ -1,0 +1,36 @@
+cmake_minimum_required(VERSION 3.16)
+project(latefuse_ros)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+
+add_executable(filter_node src/filter_node.cpp)
+target_include_directories(filter_node PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../include)
+ament_target_dependencies(filter_node rclcpp geometry_msgs nav_msgs sensor_msgs)
+add_executable(fault_node src/fault_node.cpp)
+ament_target_dependencies(fault_node rclcpp geometry_msgs)
+foreach(target filter_node fault_node)
+  target_compile_options(${target} PRIVATE -Wall -Wextra)
+endforeach()
+
+install(TARGETS filter_node fault_node DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/bag_to_log.py DESTINATION lib/${PROJECT_NAME} RENAME bag_to_log)
+install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
+
+if(BUILD_TESTING)
+  find_package(launch_testing_ament_cmake REQUIRED)
+  find_package(ament_cmake_pytest REQUIRED)
+  add_launch_test(test/test_nodes.py TIMEOUT 120)
+  ament_add_pytest_test(test_bag test/test_bag.py)
+endif()
+
+ament_package()

@@ -1,0 +1,51 @@
+cmake_minimum_required(VERSION 3.16)
+project(latefuse VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+option(LATEFUSE_SANITIZE "Build with address and undefined behaviour checks" OFF)
+
+# The filter itself is headers only.
+add_library(latefuse INTERFACE)
+add_library(latefuse::latefuse ALIAS latefuse)
+target_include_directories(latefuse INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_compile_features(latefuse INTERFACE cxx_std_17)
+
+# Nothing more when another project uses this one with add_subdirectory.
+if(NOT CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  return()
+endif()
+
+find_package(Threads REQUIRED)
+add_executable(latefuse_cli src/latefuse.cpp)
+set_target_properties(latefuse_cli PROPERTIES OUTPUT_NAME latefuse)
+add_executable(bench src/bench.cpp)
+add_executable(latefuse_tests tests/tests.cpp)
+foreach(target latefuse_cli bench latefuse_tests)
+  target_link_libraries(${target} PRIVATE latefuse Threads::Threads)
+  if(MSVC)
+    target_compile_options(${target} PRIVATE /W3)
+  else()
+    target_compile_options(${target} PRIVATE -Wall -Wextra)
+  endif()
+  if(MINGW)  # so it does not pick up another program's C++ library
+    target_link_options(${target} PRIVATE -static)
+  endif()
+  if(LATEFUSE_SANITIZE)
+    target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-sanitize-recover=all -g)
+    target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+  endif()
+endforeach()
+
+enable_testing()
+add_test(NAME filter COMMAND latefuse_tests)
+find_program(NODE node)
+if(NODE)
+  add_test(NAME web_demo_matches_cpp
+           COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_js.mjs $<TARGET_FILE:latefuse_cli>)
+endif()
