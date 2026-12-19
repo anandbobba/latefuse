@@ -6,88 +6,116 @@
 <title>latefuse: is your robot lost?</title>
 <meta name="description" content="Try how a robot loses its position when sensor readings are late, wrong or missing, and how to fix it.">
 <style>
-  :root { color-scheme: light; --ink: #111; --soft: #666; --line: #ddd; --best: #257de0; --plain: #f47230; }
+  :root {
+    color-scheme: light;
+    --ink: #16202a; --soft: #56616b; --hair: #c3ccd2; --water: #e4eef2; --note: #9c1f6d;
+    --best: #1d62c4; --plain: #e0601c;
+    --text: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", "Noto Serif", serif;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, "Segoe UI", sans-serif; color: var(--ink); background: #fff; }
-  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; max-width: 22em; }
-  h2 { font-size: 19px; margin: 40px 0 8px; }
-  p { margin: 0 0 12px; max-width: 44em; }
-  a { color: inherit; }
-  .layout { display: grid; grid-template-columns: 270px 1fr; gap: 32px; margin-top: 24px; align-items: start; }
-  label { display: block; margin-bottom: 18px; }
-  label span { display: flex; justify-content: space-between; gap: 8px; }
-  output { font-variant-numeric: tabular-nums; font-weight: 600; }
-  input[type=range] { width: 100%; accent-color: var(--best); margin: 6px 0 0; }
-  button, .file { font: inherit; border: 1px solid var(--ink); background: #fff; color: var(--ink); padding: 8px 14px; border-radius: 4px; cursor: pointer; display: inline-block; margin: 0 6px 8px 0; }
-  button.main { background: #1a66bd; border-color: #1a66bd; color: #fff; }
-  button:focus-visible, .file:focus-within, input:focus-visible { outline: 3px solid #999; outline-offset: 2px; }
-  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  body { margin: 0; font: 17px/1.5 var(--text); color: var(--ink); background: #fff; }
+  main { max-width: 1120px; margin: 0 auto; padding: 36px 20px 72px; }
+  h1 { font-size: clamp(32px, 5vw, 50px); font-weight: 400; line-height: 1.08; letter-spacing: -.01em; margin: 0 0 14px; }
+  h2 { font-size: 25px; font-weight: 400; margin: 0 0 12px; }
+  p { margin: 0 0 12px; max-width: 40em; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .sheet { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 0 36px; margin-top: 26px; }
   canvas { width: 100%; display: block; }
-  #map { height: 400px; border: 1px solid var(--line); }
-  #chart { height: 190px; margin-top: 12px; }
-  .key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; margin: 0 0 8px; }
-  .key svg { vertical-align: middle; margin-right: 6px; }
-  .numbers { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 14px; }
-  .numbers div { border-left: 4px solid var(--plain); padding-left: 12px; }
-  .numbers div:last-child { border-color: var(--best); }
-  .numbers b { display: block; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .numbers span { color: var(--soft); font-size: 14px; }
+  #map { height: 520px; }
+  #chart { height: 190px; margin-top: 18px; }
+  .result { font-size: 23px; line-height: 1.42; margin: -6px 0 4px; }
+  .result b { font-weight: 400; white-space: nowrap; padding-bottom: 1px; }
+  .result .plain { border-bottom: 3px dashed var(--plain); }
+  .result .best { border-bottom: 3px solid var(--best); }
+  .small { font-size: 15px; color: var(--soft); }
+  form { margin-top: 22px; }
+  form label.dial { display: block; margin-bottom: 13px; }
+  .dial span { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  output { font-size: 19px; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; margin: 0; background: none; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 9px; border: 1px solid var(--ink); border-top: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10%); }
+  input[type=range]::-moz-range-track { height: 9px; border: 1px solid var(--ink); border-top: 0; background: repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 10%); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 22px; margin-top: -10px; background: var(--ink); border: 0; border-radius: 0; }
+  input[type=range]::-moz-range-thumb { width: 9px; height: 22px; background: var(--ink); border: 0; border-radius: 0; }
+  button, .file { font: inherit; background: none; border: 0; padding: 5px 0; margin: 0 18px 0 0; color: var(--ink); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; display: inline-block; }
+  button:hover, .file:hover { text-decoration-thickness: 2px; }
+  #play { border: 1px solid var(--ink); padding: 5px 16px; text-decoration: none; min-width: 78px; }
+  #play:hover { background: var(--ink); color: #fff; }
+  :focus-visible, .file:focus-within { outline: 2px solid var(--note); outline-offset: 3px; }
+  .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #message:empty { display: none; }
+  #message, #hint { font-size: 15px; margin: 8px 0 0; }
+  #hint { color: var(--note); font-style: italic; }
+  .below { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 36px 56px; margin-top: 48px; align-items: start; }
   .scroll { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; max-width: 760px; font-size: 15px; }
-  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-  th:first-child, td:first-child { text-align: left; }
-  .note { color: var(--soft); font-size: 14px; }
-  #message { min-height: 1.5em; font-size: 14px; }
-  @media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; } #map { height: 320px; } }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+  th { font-weight: 400; font-style: italic; border-bottom: 1px solid var(--ink); }
+  th, td { text-align: right; padding: 4px 0 4px 14px; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  tr.ours td:first-child { text-decoration: underline 2px var(--best); text-underline-offset: 4px; }
+  i.verb { font-size: 21px; }
+  @media (max-width: 860px) {
+    .sheet, .below { grid-template-columns: minmax(0, 1fr); }
+    #map { height: 340px; margin-top: 18px; }
+    .side { order: -1; display: contents; }
+    .side > .words { order: -1; }
+    form { margin-top: 16px; }
+  }
 </style>
 </head>
 <body>
 <main>
   <h1>Your robot is lost. It just doesn't know it yet.</h1>
-  <p>GPS does not work underwater, so a ship shouts the robot's position at it using sound. The shout arrives late. Sometimes it bounces off a rock first. Sometimes it never arrives. Move the sliders, make its day worse, and see which filter still knows where it is.</p>
+  <p>GPS does not work underwater, so a ship shouts the robot's position at it using sound. The shout arrives late. Sometimes it bounces off a rock first. Sometimes it never arrives. Make its day worse and see which filter still knows where it is.</p>
 
-  <div class="layout">
-    <form id="controls" onsubmit="return false">
-      <label><span>Extra delay <output id="o-delay"></output></span><input type="range" id="delay" min="0" max="15" step="0.5" value="3"></label>
-      <label><span>Wrong readings <output id="o-wrong"></output></span><input type="range" id="wrong" min="0" max="50" step="5" value="10"></label>
-      <label><span>Lost readings <output id="o-lost"></output></span><input type="range" id="lost" min="0" max="80" step="5" value="20"></label>
-      <label><span>Start in the wrong place <output id="o-start"></output></span><input type="range" id="start" min="0" max="300" step="10" value="0"></label>
-      <button class="main" id="play" type="button">Play</button><button id="again" type="button">New random run</button>
-      <label class="file">Try your own log (CSV)<input type="file" id="file" accept=".csv,text/csv,text/plain"></label>
-      <div id="message" role="status"></div>
-      <p class="note">Your file stays in your browser. Nothing is uploaded. <a href="https://github.com/anandbobba/latefuse/blob/main/docs/LOG_FORMAT.md">Log format</a></p>
-    </form>
-    <div>
-      <div class="numbers">
-        <div><b id="n-plain">-</b><span>plain filter, error (RMSE)</span></div>
-        <div><b id="n-best">-</b><span>latefuse, error (RMSE)</span></div>
+  <div class="sheet">
+    <canvas id="map" role="img" aria-label="Map with the ship, the true path, the two estimated paths and the wrong readings"></canvas>
+    <div class="side">
+      <div class="words">
+        <p class="result" id="result">The plain filter<br>is off by <b class="plain" id="n-plain">-</b>,<br>latefuse by <b class="best" id="n-best">-</b>.</p>
+        <p class="result" id="no-truth" hidden>This log has no true position, so nobody can say who is right. Dashed is the plain filter, solid is latefuse.</p>
+        <p class="small" id="caption">Error over the whole run (RMSE). The thick grey line is where the robot really went, the crosses are wrong readings.</p>
       </div>
-      <p class="note" id="hint" hidden>With a wrong start, latefuse needs about 12 readings (one minute) to be sure that it is lost. The plain filter jumps at once, but it also jumps at every echo. See the error chart.</p>
-      <div class="key">
-        <span><svg width="26" height="8"><path d="M0 4H26" stroke="#cfcfcf" stroke-width="6"/></svg>true path</span>
-        <span><svg width="26" height="8"><path d="M0 4H26" stroke="#f47230" stroke-width="2" stroke-dasharray="4 3"/></svg>plain filter</span>
-        <span><svg width="26" height="8"><path d="M0 4H26" stroke="#257de0" stroke-width="2.5"/></svg>latefuse</span>
-        <span><svg width="14" height="12"><path d="M3 2L11 10M11 2L3 10" stroke="#777"/></svg>wrong reading</span>
-      </div>
-      <canvas id="map" role="img" aria-label="Map with the true path and the two estimated paths"></canvas>
-      <canvas id="chart" role="img" aria-label="Position error over time for both filters"></canvas>
+      <form id="controls" onsubmit="return false">
+        <label class="dial"><span>Extra delay <output id="o-delay"></output></span><input type="range" id="delay" min="0" max="15" step="0.5" value="3"></label>
+        <label class="dial"><span>Wrong readings <output id="o-wrong"></output></span><input type="range" id="wrong" min="0" max="50" step="5" value="10"></label>
+        <label class="dial"><span>Lost readings <output id="o-lost"></output></span><input type="range" id="lost" min="0" max="80" step="5" value="20"></label>
+        <label class="dial"><span>Starts in the wrong place by <output id="o-start"></output></span><input type="range" id="start" min="0" max="300" step="10" value="0"></label>
+        <button id="play" type="button">Play</button><button id="again" type="button">New random run</button>
+        <p id="hint" hidden>With a wrong start, latefuse needs about 12 readings (one minute) to be sure that it is lost. The plain filter jumps at once, but it also jumps at every echo.</p>
+      </form>
     </div>
   </div>
+  <canvas id="chart" role="img" aria-label="Position error over time for both filters"></canvas>
 
-  <h2>All filters on the same data</h2>
-  <div class="scroll"><table id="table"><thead><tr><th scope="col">Filter</th><th scope="col">Error (RMSE)</th><th scope="col">Worst error</th><th scope="col">Strange readings</th><th scope="col">Restarts</th></tr></thead><tbody></tbody></table></div>
-
-  <h2>Three rules for bad sensor days</h2>
-  <p><b>Rewind.</b> A late reading is old news, so treat it as old news. Use it at the time it was taken, then calculate everything after it again.</p>
-  <p><b>Soften.</b> One echo should not teleport a robot 50 metres. A strange reading may pull a little, never a lot.</p>
-  <p><b>Restart.</b> If one reading disagrees with you, the reading is wrong. If twelve in a row disagree with you, it's you.</p>
-  <p>None of these ideas is new. I wanted to see how much each one really helps, so I measured it. Code, tests and results with real robots: <a href="https://github.com/anandbobba/latefuse">github.com/anandbobba/latefuse</a></p>
+  <div class="below">
+    <section>
+      <h2>All eight filters, same bad day</h2>
+      <div class="scroll"><table id="table"><thead><tr><th scope="col">filter</th><th scope="col">RMSE</th><th scope="col">worst</th><th scope="col">strange readings</th><th scope="col">restarts</th></tr></thead><tbody></tbody></table></div>
+      <p class="small" style="margin-top:10px">The underlined one is latefuse.</p>
+    </section>
+    <section>
+      <h2>What the names mean</h2>
+      <p><i class="verb">Rewind:</i> a late reading is old news, so treat it as old news. Use it at the time it was taken, then calculate everything after it again.</p>
+      <p><i class="verb">Soften:</i> one echo should not teleport a robot 50 metres. A strange reading may pull a little, never a lot.</p>
+      <p><i class="verb">Restart:</i> if one reading disagrees with you, the reading is wrong. If twelve in a row disagree with you, it's you.</p>
+    </section>
+    <section>
+      <h2>Got a robot of your own?</h2>
+      <p>Bring its log as a CSV (<a href="https://github.com/anandbobba/latefuse/blob/main/docs/LOG_FORMAT.md">this format</a>). It is read inside your browser and never uploaded.</p>
+      <label class="file">Open a log<input type="file" id="file" accept=".csv,text/csv,text/plain"></label>
+      <div id="message" role="status"></div>
+    </section>
+    <section>
+      <p>None of these ideas is new. I wanted to see how much each one really helps, so I measured it. Code, tests and results with real robots are at <a href="https://github.com/anandbobba/latefuse">github.com/anandbobba/latefuse</a>.</p>
+    </section>
+  </div>
 </main>
 <script type="module">
 import { DEG, VARIANTS, parseLog, play, simulate, withFaults } from "./latefuse.mjs";
 const $ = (id) => document.getElementById(id);
-const css = { truth: "#cfcfcf", plain: "#f47230", best: "#257de0" };
+const css = { truth: "#b9c4ca", plain: "#e0601c", best: "#1d62c4", ink: "#16202a", water: "#e4eef2", note: "#9c1f6d" };
+const FONT = '"Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", "Noto Serif", serif';
 let seed = 7, own = null, view = null, shown = Infinity, timer = 0, frame = 0;
 
 const metres = (v) => (Number.isFinite(v) ? (v < 10 ? v.toFixed(2) : v.toFixed(1)) + " m" : "-");
@@ -107,8 +135,12 @@ function calculate() {
   view = { log, all, plain: all[0], best: all[all.length - 1] };
   $("n-plain").textContent = metres(view.plain.rmse);
   $("n-best").textContent = metres(view.best.rmse);
+  $("result").hidden = !log.truth.length;
+  $("caption").hidden = !log.truth.length;
+  $("no-truth").hidden = !!log.truth.length;
   $("table").tBodies[0].replaceChildren(...VARIANTS.map((v, i) => {
     const tr = document.createElement("tr"), r = all[i];
+    if (i === VARIANTS.length - 1) tr.className = "ours";
     for (const text of [v.name, metres(r.rmse), metres(r.worst || NaN), (100 * r.surprising).toFixed(1) + "%", r.restarts])
       tr.append(Object.assign(document.createElement("td"), { textContent: text }));
     return tr;
@@ -122,7 +154,7 @@ function canvas(id) {
   c.height = h * k;
   const g = c.getContext("2d");
   g.scale(k, k);
-  g.font = "13px system-ui, sans-serif";
+  g.font = "14px " + FONT;
   return [g, w, h];
 }
 function line(g, points, style, width, dash = []) {
@@ -139,51 +171,96 @@ const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 5
 function draw() {
   const { log, plain, best } = view;
   const until = (rows) => rows.filter((r) => r.t <= shown);
-  // Map
+  // Map, drawn like a sea chart. In the simulation the ship with the sound sensor is at 0, 0.
   {
-    const [g, w, h] = canvas("map");
+    const [g, w, h] = canvas("map"), F = 8;
     const ref = log.truth.length ? log.truth : best.rows;
     const xs = ref.map((p) => p.x), ys = ref.map((p) => p.y);
+    if (!own) xs.push(0);
     const min = (a) => a.reduce((m, v) => Math.min(m, v)), max = (a) => a.reduce((m, v) => Math.max(m, v));
-    const x0 = min(xs), x1 = max(xs), y0 = min(ys), y1 = max(ys), pad = 44;
+    const x0 = min(xs), x1 = max(xs), y0 = min(ys), y1 = max(ys), pad = w < 500 ? 34 : 58;
     const k = Math.min((w - 2 * pad) / (x1 - x0 || 1), (h - 2 * pad) / (y1 - y0 || 1));
     const P = (p) => [w / 2 + (p.x - (x0 + x1) / 2) * k, h / 2 - (p.y - (y0 + y1) / 2) * k];
-    line(g, log.truth.map(P), css.truth, 7);
-    g.strokeStyle = "#777";
-    g.lineWidth = 1;
+    g.fillStyle = css.water;
+    g.fillRect(0, 0, w, h);
+    g.save();
+    g.beginPath(); g.rect(F, F, w - 2 * F, h - 2 * F); g.clip();
+    if (!own) {
+      const [sx, sy] = P({ x: 0, y: 0 });
+      g.strokeStyle = "#9db4c0"; g.lineWidth = 1; g.fillStyle = "#56616b"; g.font = "italic 13px " + FONT;
+      for (let r = 100; r * k < w + h; r += 100) {
+        g.beginPath(); g.arc(sx, sy, r * k, 0, 7); g.stroke();
+        if (r > 300) continue;
+        const a = -0.62, tx = sx + r * k * Math.cos(a), ty = sy + r * k * Math.sin(a), label = r + " m", tw = g.measureText(label).width + 8;
+        g.save(); g.translate(tx, ty); g.rotate(a + Math.PI / 2);
+        g.fillStyle = css.water; g.fillRect(-tw / 2, -7, tw, 14);
+        g.fillStyle = "#56616b"; g.textAlign = "center"; g.fillText(label, 0, 4); g.restore();
+      }
+      g.beginPath(); g.moveTo(sx, sy - 15); g.quadraticCurveTo(sx + 8, sy - 5, sx + 5, sy + 12); g.lineTo(sx - 5, sy + 12); g.quadraticCurveTo(sx - 8, sy - 5, sx, sy - 15);
+      g.fillStyle = css.ink; g.fill();
+      g.font = "italic 15px " + FONT; g.textAlign = "center"; g.fillText("ship", sx, sy + 29); g.textAlign = "left";
+    }
+    line(g, log.truth.map(P), css.truth, 9);
+    line(g, until(plain.rows).map(P), css.plain, 1.7, [5, 3]);
+    const b = until(best.rows).map(P);
+    line(g, b, css.best, 2.4);
+    if (b.length) { g.beginPath(); g.arc(...b[b.length - 1], 5, 0, 7); g.fillStyle = css.best; g.fill(); }
+    g.strokeStyle = g.fillStyle = css.note;
+    g.lineWidth = 1.5;
+    let tag = null;
     for (const { arrives, m } of log.data) {
       if (!m.wrong || arrives > shown || m.kind === "landmark") continue;
       const [x, y] = P(m.kind === "xy" ? { x: m.a, y: m.b } : { x: m.px + m.a * Math.cos(m.b), y: m.py + m.a * Math.sin(m.b) });
       g.beginPath();
       g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4);
       g.stroke();
+      if (x > F + 8 && x < w - 90 && y > 26 && y < h - 30 && (!tag || x > tag[0])) tag = [x, y];
     }
-    line(g, until(plain.rows).map(P), css.plain, 1.5, [4, 3]);
-    const b = until(best.rows).map(P);
-    line(g, b, css.best, 2.5);
-    if (b.length) { g.beginPath(); g.arc(...b[b.length - 1], 5, 0, 7); g.fillStyle = css.best; g.fill(); }
-    const bar = nice((x1 - x0 || 1) / 8);
-    line(g, [[16, h - 16], [16 + bar * k, h - 16]], "#111", 2);
-    g.fillStyle = "#111";
-    g.fillText(bar + " m", 16, h - 22);
+    if (tag) { g.font = "italic 14px " + FONT; g.fillText("echo", tag[0] + 8, tag[1] + 4); }
+    g.restore();
+    // Frame: one block is one step of the scale.
+    const step = nice((x1 - x0 || 1) / 9) , X = (x) => P({ x, y: 0 })[0], Y = (y) => P({ x: 0, y })[1];
+    g.fillStyle = "#fff"; g.fillRect(0, 0, w, F); g.fillRect(0, h - F, w, F); g.fillRect(0, 0, F, h); g.fillRect(w - F, 0, F, h);
+    g.fillStyle = css.ink;
+    const cut = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
+    for (let i = Math.floor((x0 - w / k) / step / 2) * 2; X(i * step) < w; i += 2) {
+      const l = cut(X(i * step), F, w - F), r = cut(X((i + 1) * step), F, w - F);
+      g.fillRect(l, 0, r - l, F); g.fillRect(l, h - F, r - l, F);
+    }
+    for (let i = Math.floor((y0 - h / k) / step / 2) * 2; Y(i * step) > 0; i += 2) {
+      const t = cut(Y((i + 1) * step), F, h - F), u = cut(Y(i * step), F, h - F);
+      g.fillRect(0, t, F, u - t); g.fillRect(w - F, t, F, u - t);
+    }
+    g.strokeStyle = css.ink; g.lineWidth = 1;
+    g.strokeRect(.5, .5, w - 1, h - 1); g.strokeRect(F + .5, F + .5, w - 2 * F - 1, h - 2 * F - 1);
+    g.font = "italic 14px " + FONT;
+    const said = [own ? "Your log" : "Simulated dive no. " + seed, "one block of the frame is " + step + " m"];
+    said.forEach((t, i) => g.fillText(t, F + 12, h - F - 30 + i * 18));
   }
   // Error over time
   {
     const [g, w, h] = canvas("chart");
-    if (!log.truth.length) { g.fillText("No 'truth' rows in this log, so no error can be shown.", 8, 24); return; }
-    const t0 = plain.rows[0].t, t1 = plain.rows[plain.rows.length - 1].t, l = 48, b = h - 24;
-    const top = nice(Math.max(plain.worst, best.worst, 0.1) * 1.02);
-    const P = (r) => [l + ((r.t - t0) / (t1 - t0)) * (w - l - 8), b - (r.error / top) * (b - 26)];
-    for (const v of [0, top / 2, top]) {
-      const y = b - (v / top) * (b - 26);
-      line(g, [[l, y], [w - 8, y]], "#e5e5e5", 1);
-      g.fillStyle = "#555"; g.textAlign = "right"; g.fillText(+v.toPrecision(3), l - 8, y + 4);
+    g.fillStyle = css.ink;
+    if (!log.truth.length) { g.fillText("No 'truth' rows in this log, so no error can be shown.", 0, 24); return; }
+    const t0 = plain.rows[0].t, t1 = plain.rows[plain.rows.length - 1].t, l = 40, b = h - 24;
+    const top = Math.max(plain.worst, best.worst, 0.1) * 1.06, gap = nice(top / 4);
+    const P = (r) => [l + ((r.t - t0) / (t1 - t0)) * (w - l - 1), b - (r.error / top) * (b - 24)];
+    g.textAlign = "right";
+    for (let v = 0; v <= top; v += gap) {
+      const y = Math.round(b - (v / top) * (b - 24)) + .5;
+      line(g, [[l, y], [w, y]], v ? "#dde4e8" : css.ink, 1);
+      g.fillStyle = "#56616b"; g.fillText(+v.toPrecision(3), l - 8, y + 4);
     }
-    g.textAlign = "left"; g.fillStyle = "#111"; g.fillText("Error (m)", 0, 12);
-    g.fillStyle = "#555"; g.fillText("0 s", l, h - 6);
-    g.textAlign = "right"; g.fillText(Math.round(t1 - t0) + " s", w - 8, h - 6);
-    line(g, until(plain.rows).map(P), css.plain, 1.5, [4, 3]);
-    line(g, until(best.rows).map(P), css.best, 2.5);
+    g.textAlign = "left"; g.font = "italic 15px " + FONT; g.fillStyle = css.ink; g.fillText("metres from the truth", l, 13); g.font = "14px " + FONT;
+    const mins = t1 - t0 > 180, unit = mins ? 60 : 1, tick = nice((t1 - t0) / unit / (w < 500 ? 4 : 8)), end = (t1 - t0) / unit;
+    for (let v = 0; v <= end + 1e-6; v += tick) {
+      const x = l + (v / end) * (w - l - 1);
+      line(g, [[x, b], [x, b + 5]], css.ink, 1);
+      g.textAlign = v === 0 ? "left" : x > w - 30 ? "right" : "center"; g.fillStyle = "#56616b";
+      g.fillText(+v.toPrecision(3) + (v === 0 ? (mins ? " min" : " s") : ""), x, h - 4);
+    }
+    line(g, until(plain.rows).map(P), css.plain, 1.7, [5, 3]);
+    line(g, until(best.rows).map(P), css.best, 2.4);
   }
 }
 
