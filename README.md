@@ -68,7 +68,7 @@ Five real robots (wheels and camera) from the [UTIAS MR.CLAM dataset 1](https://
 
 **Is the gate always bad? No.** It depends on your noise settings. I repeated the clean test with 6 different settings on 5 robots. The gate was worse than 0.3 m in 11 of 30 cases (up to 4.1 m) and fine in the others. Softening stayed between 0.12 and 0.20 m in all 30. So the gain is that you do not need perfect settings. ([noise.csv](results/noise.csv))
 
-**A map mistake in the dataset.** In dataset 1 the labels of landmarks 11 and 17 look swapped: 94% and 96% of their readings fit the place of the other one. The tables above use the corrected labels. The right picture shows the uncorrected ones. There latefuse is better than plain on all 5 robots, but the gate is better than latefuse on 3 of 5.
+**A map mistake in the dataset.** In dataset 1 the labels of landmarks 11 and 17 look swapped: 94% and 96% of their readings fit the place of the other one. ([landmark-graph-slam](https://github.com/mixalishalkiadakis/landmark-graph-slam) found the same swap before I did.) The tables above use the corrected labels. The right picture shows the uncorrected ones. There latefuse is better than plain on all 5 robots, but the gate is better than latefuse on 3 of 5.
 
 These robots are slow (under 0.1 m/s), so delay alone does not hurt them much. Fast robots suffer more, as the simulation shows.
 
